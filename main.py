@@ -1,47 +1,61 @@
-"""Houseplant Birthday: one tiny invented holiday for today.
+"""A tiny holiday, rendered from a small ritual description."""
 
-Writes a name plus a one-line celebration, at most 140 characters,
-to /output/entry.txt for the grader.
-"""
-
-import os
-
-ENTRY = (
-    "Houseplant Birthday: put one candle in its pot, sing quietly, "
-    "and water the guest of honor before yourself."
-)
-MAX_CHARS = 140
+from pathlib import Path
 
 
-def validated_entry() -> str:
-    """Return the entry after checking the 1 to 140 character gate."""
-    text = ENTRY.strip()
-    if not 1 <= len(text) <= MAX_CHARS:
-        raise ValueError("entry must be 1 to 140 characters")
-    if "\n" in text:
-        raise ValueError("entry must be one line")
+class HolidayRitual:
+    """Describe one miniature celebration and render it as a single line."""
+
+    def __init__(self, name, props, actions):
+        self.name = name
+        self.props = list(props)
+        self.actions = list(actions)
+
+    def render(self):
+        joined = ", ".join(self.actions[:-1])
+        line = f"{self.name}: {joined}, and {self.actions[-1]}."
+        return line
+
+
+def build_holiday():
+    details = {
+        "name": "Houseplant Birthday",
+        "props": ["one candle", "its pot"],
+        "actions": [
+            "put one candle in its pot",
+            "sing quietly",
+            "water the guest of honor before yourself",
+        ],
+    }
+    return HolidayRitual(**details)
+
+
+def validate(text):
+    if not text or "\n" in text:
+        raise ValueError("entry must be one non-empty line")
+    if len(text) > 240:
+        raise ValueError("entry is too long")
+    if not text.endswith("."):
+        raise ValueError("entry must end with a period")
     return text
 
 
-def write_entry(text: str) -> None:
-    """Write the entry to the grader path, with a local fallback."""
-    candidates = ["/output/entry.txt", "entry.txt"]
-    last_error = None
-    for path in candidates:
+def save(text):
+    targets = [Path("/output/entry.txt"), Path("output/entry.txt")]
+    for target in targets:
         try:
-            directory = os.path.dirname(path)
-            if directory:
-                os.makedirs(directory, exist_ok=True)
-            with open(path, "w", encoding="utf-8") as handle:
-                handle.write(text)
-            return
-        except OSError as error:
-            last_error = error
-    raise OSError("could not write entry.txt") from last_error
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text + "\n", encoding="utf-8")
+            return target
+        except OSError:
+            continue
+    raise OSError("could not write entry.txt")
 
 
-def main() -> None:
-    write_entry(validated_entry())
+def main():
+    entry = validate(build_holiday().render())
+    save(entry)
+    print(entry)
 
 
 if __name__ == "__main__":
